@@ -5,21 +5,26 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import type { GameServer } from "@/config/servers";
+import { trackServerCopyIp } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
 export function CopyIpButton({
   server,
   address: addressProp,
   className,
+  tracking,
 }: {
   server?: GameServer;
   address?: string;
   className?: string;
+  /** Registry server id + UI location for the `server_copy_ip` event. */
+  tracking?: { server: string; location: string };
 }) {
   const [copied, setCopied] = useState(false);
   const address = addressProp ?? (server ? `${server.host}:${server.port}` : "");
 
   async function copyIp() {
+    if (tracking) trackServerCopyIp(tracking);
     try {
       await navigator.clipboard.writeText(address);
       setCopied(true);

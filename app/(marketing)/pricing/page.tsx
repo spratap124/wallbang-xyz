@@ -24,6 +24,7 @@ import {
 } from "@/components/vip/vip-shop";
 import { getVipShopCatalog } from "@/config/vip-plans";
 import { siteConfig } from "@/config/site";
+import { discordHref } from "@/lib/track";
 import { hostedAccessPlanLabel } from "@/content/business";
 import { pricingFaqs } from "@/content/pricing";
 import { getSession } from "@/lib/auth/session";
@@ -257,7 +258,7 @@ export default async function PricingPage({ searchParams }: PricingPageProps) {
             </div>
             <div className="flex flex-wrap gap-3">
               <a
-                href={siteConfig.discordUrl}
+                href={discordHref("pricing")}
                 rel="noopener noreferrer"
                 className={cn(buttonVariants({ size: "lg" }), "h-11")}
               >

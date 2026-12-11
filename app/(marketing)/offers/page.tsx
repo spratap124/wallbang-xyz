@@ -18,7 +18,7 @@ import {
   launchOfferSteamOnlyBlurb,
   launchOfferSteps,
 } from "@/content/offer";
-import { siteConfig } from "@/config/site";
+import { discordHref } from "@/lib/track";
 import { getSession } from "@/lib/auth/session";
 import { isDiscordOAuthConfigured } from "@/lib/discord/config";
 import { isMongoConfigured } from "@/lib/mongo";
@@ -455,7 +455,7 @@ export default async function LaunchOfferPage({
                 </a>
               ) : null}
               <a
-                href={siteConfig.discordUrl}
+                href={discordHref("offers_status")}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={cn(buttonVariants({ variant: showPricingCta ? "outline" : "default" }))}
@@ -596,7 +596,7 @@ export default async function LaunchOfferPage({
                           {steamDone ? (
                             <div className="mt-5 flex flex-wrap items-start gap-3">
                               <a
-                                href={siteConfig.discordUrl}
+                                href={discordHref("offers_claim")}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className={cn(
@@ -726,7 +726,7 @@ export default async function LaunchOfferPage({
               ) : requireDiscord ? (
                 <>
                   <a
-                    href={siteConfig.discordUrl}
+                    href={discordHref("offers_cta")}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={cn(

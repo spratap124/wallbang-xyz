@@ -16,7 +16,7 @@ import {
   useLiveServers,
 } from "@/components/servers/live-servers-provider";
 import { Container } from "@/components/shared/primitives";
-import { siteConfig } from "@/config/site";
+import { discordHref } from "@/lib/track";
 import { DiscordIcon } from "@/components/shared/brand-icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -101,7 +101,7 @@ function ProfileDashboard({
                 size="sm"
                 render={
                   <a
-                    href={siteConfig.discordUrl}
+                    href={discordHref("profile")}
                     target="_blank"
                     rel="noopener noreferrer"
                   />

@@ -158,6 +158,8 @@ export function RetakeServerList({ servers, hasLoaded }: RetakeServerListProps) 
                     href={server.online ? `steam://connect/${server.ip}` : null}
                     online={server.online}
                     serverName={server.name}
+                    serverId={server.id}
+                    map={server.map}
                     className="w-full"
                   />
                 </li>
@@ -213,6 +215,8 @@ export function RetakeServerList({ servers, hasLoaded }: RetakeServerListProps) 
                           href={server.online ? `steam://connect/${server.ip}` : null}
                           online={server.online}
                           serverName={server.name}
+                          serverId={server.id}
+                          map={server.map}
                           className="ml-auto"
                         />
                       </td>

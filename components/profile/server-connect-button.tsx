@@ -1,6 +1,9 @@
+"use client";
+
 import { ArrowRight } from "lucide-react";
 
 import { buttonVariants } from "@/components/ui/button";
+import { trackServerConnect } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
 type ServerConnectButtonProps = {
@@ -8,6 +11,10 @@ type ServerConnectButtonProps = {
   online: boolean;
   serverName: string;
   className?: string;
+  /** Registry id + map for the `server_connect` event. */
+  serverId?: string;
+  map?: string | null;
+  location?: string;
 };
 
 export function ServerConnectButton({
@@ -15,6 +22,9 @@ export function ServerConnectButton({
   online,
   serverName,
   className,
+  serverId,
+  map,
+  location = "dashboard",
 }: ServerConnectButtonProps) {
   const classNames = cn(buttonVariants(), "btn-glow justify-center", className);
 
@@ -34,7 +44,14 @@ export function ServerConnectButton({
   }
 
   return (
-    <a href={href} className={classNames} aria-label={`Connect to ${serverName}`}>
+    <a
+      href={href}
+      className={classNames}
+      aria-label={`Connect to ${serverName}`}
+      onClick={() => {
+        if (serverId) trackServerConnect({ server: serverId, map, location });
+      }}
+    >
       Connect
       <ArrowRight data-icon="inline-end" />
     </a>

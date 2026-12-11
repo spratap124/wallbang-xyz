@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Logo } from "@/components/shared/primitives";
 import { filterFooterNav, footerNav } from "@/config/navigation";
 import { siteConfig } from "@/config/site";
+import { discordHref } from "@/lib/track";
 import { valveDisclaimer } from "@/content/business";
 
 type SiteFooterProps = {
@@ -112,7 +113,7 @@ export function SiteFooter({
             <p>{valveDisclaimer}</p>
           </div>
           <a
-            href={siteConfig.discordUrl}
+            href={discordHref("footer")}
             rel="noopener noreferrer"
             className="shrink-0 hover:text-foreground"
           >
