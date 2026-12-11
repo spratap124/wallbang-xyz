@@ -275,3 +275,32 @@ export function readAttributionFromDocument(): Attribution | null {
   if (!match) return null;
   return decodeAttribution(decodeURIComponent(match.slice(ATTRIBUTION_COOKIE.length + 1)));
 }
+
+/** Razorpay order notes for campaign reporting in the Razorpay dashboard. */
+export function attributionNotes(attribution: Attribution | null): Record<string, string> {
+  const touch = reportingTouch(attribution);
+  const notes: Record<string, string> = {};
+  if (touch?.utm_content) notes.utm_content = touch.utm_content;
+  if (touch?.utm_campaign) notes.utm_campaign = touch.utm_campaign;
+  return notes;
+}
+
+/** Attribution kept on the user record: no click ids, organic = nulls. */
+export type UserAttribution = {
+  first: AttributionTouch | null;
+  last: AttributionTouch | null;
+  /** When the account was created (first sign-in). */
+  captured_at: string;
+};
+
+export function userAttributionFrom(
+  attribution: Attribution | null,
+  now: Date = new Date(),
+): UserAttribution {
+  const stripped = attribution ? withoutClickIds(attribution) : null;
+  return {
+    first: stripped?.first ?? null,
+    last: stripped?.last ?? null,
+    captured_at: now.toISOString(),
+  };
+}

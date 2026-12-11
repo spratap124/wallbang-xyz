@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { isVipPlanId } from "@/lib/payments/quote";
 import { isMongoConfigured } from "@/lib/mongo";
+import { readRequestAttribution } from "@/lib/tracking/request";
 import { jsonError, jsonOk, requireSession } from "@/lib/permissions/authz";
 import { isPayuConfigured } from "@/lib/payments/payu";
 import { createPayuVipOrder } from "@/lib/payments/payu-service";
@@ -127,6 +128,7 @@ export async function POST(request: Request): Promise<Response> {
       phone: parsed.data.phone,
       gaClientId: parsed.data.gaClientId ?? null,
       gaSessionId: parsed.data.gaSessionId ?? null,
+      attribution: await readRequestAttribution(),
     });
     return jsonOk(order);
   } catch (err) {

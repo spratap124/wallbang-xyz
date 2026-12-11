@@ -11,6 +11,8 @@ export const PAYMENT_STATUSES = [
 
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
+import type { Attribution } from "@/lib/attribution";
+
 export type PaymentProvider = "razorpay" | "payu";
 
 export type PaymentDoc = {
@@ -57,6 +59,11 @@ export type PaymentDoc = {
   gaClientId?: string | null;
   /** GA4 session id captured at checkout (joins the event to that session). */
   gaSessionId?: string | null;
+  /**
+   * First-party campaign attribution (`wb_attr`) at order creation,
+   * including the raw gclid for a future offline conversion upload.
+   */
+  attribution?: Attribution | null;
   purchaseSentAt?: Date | null;
   refundSentAt?: Date | null;
   createdAt: Date;

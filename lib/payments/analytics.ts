@@ -2,7 +2,11 @@ import "server-only";
 
 import { isGaMeasurementProtocolConfigured, sendGaMeasurementProtocolEvent } from "@/lib/analytics/ga-mp";
 import { vipGaItem } from "@/lib/analytics/items";
+import { withoutClickIds } from "@/lib/attribution";
+import { getVipDurationMeta } from "@/lib/payments/vip-pricing";
 import { getGameServerById } from "@/lib/servers/registry";
+import { recordTrackEvent } from "@/lib/tracking/events";
+import { isTrackablePurchase } from "@/lib/tracking/logic";
 import type { PaymentDoc } from "@/types/payments";
 import type { VipAccessType } from "@/types/vip";
 
@@ -122,6 +126,36 @@ export async function trackRefundForPayment(payment: PaymentDoc): Promise<void> 
   } catch (err) {
     console.warn("[analytics] refund tracking failed", {
       razorpayOrderId: payment.razorpayOrderId,
+      err: err instanceof Error ? err.message : err,
+    });
+  }
+}
+
+/**
+ * First-party `vip_purchase` event (track_events), recorded from the
+ * webhook-driven fulfillment path so it works with ad blockers. Only real
+ * paid provider orders count; idempotent on the order id.
+ */
+export async function recordFirstPartyPurchase(payment: PaymentDoc): Promise<void> {
+  try {
+    if (!isTrackablePurchase(payment)) return;
+    const months = getVipDurationMeta(payment.plan)?.months ?? 0;
+    await recordTrackEvent({
+      event: "vip_purchase",
+      userId: payment.userId,
+      attribution: payment.attribution ? withoutClickIds(payment.attribution) : null,
+      props: {
+        plan: payment.plan,
+        duration_months: months,
+        value: Math.round(payment.amount) / 100,
+        order_id: payment.razorpayOrderId,
+      },
+      onceId: payment.razorpayOrderId,
+      now: payment.paidAt ?? new Date(),
+    });
+  } catch (err) {
+    console.warn("[tracking] vip_purchase failed", {
+      orderId: payment.razorpayOrderId,
       err: err instanceof Error ? err.message : err,
     });
   }
