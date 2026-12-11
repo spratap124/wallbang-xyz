@@ -13,6 +13,7 @@ import {
   Server,
   Settings,
   Tags,
+  Target,
   Shield,
   Users,
   Wallet,
@@ -44,6 +45,8 @@ type NavItem = {
   match: (path: string) => boolean;
   /** If set, nav item is shown only when the user has this permission. */
   permission?: PermissionCode;
+  /** If set, nav item is shown only when the user holds one of these roles. */
+  roles?: RoleCode[];
 };
 
 const NAV: NavItem[] = [
@@ -104,6 +107,13 @@ const NAV: NavItem[] = [
     permission: "admin_panel",
   },
   {
+    href: "/admin/campaigns",
+    label: "Campaigns",
+    icon: Target,
+    match: (path) => path.startsWith("/admin/campaigns"),
+    roles: ["ADMIN", "OWNER"],
+  },
+  {
     href: "/admin/analytics#acquisition",
     label: "Marketing",
     icon: Megaphone,
@@ -141,6 +151,9 @@ const NAV: NavItem[] = [
 ];
 
 function pageMeta(pathname: string): { title: string; subtitle: string } {
+  if (pathname.startsWith("/admin/campaigns")) {
+    return { title: "Campaigns", subtitle: "YouTube promotion funnel" };
+  }
   if (pathname.startsWith("/admin/moderation")) {
     return { title: "Moderation", subtitle: "Global bans and player reports" };
   }
@@ -184,6 +197,8 @@ type AdminShellProps = {
   user: AuthUser;
   displayRole: RoleCode;
   permissions: PermissionCode[];
+  /** Active role codes (for role-gated nav items). */
+  roles?: RoleCode[];
   children: React.ReactNode;
   healthLabel?: string;
   healthOk?: boolean;
@@ -200,6 +215,7 @@ export function AdminShell({
   user,
   displayRole,
   permissions,
+  roles = [],
   children,
   healthLabel = "Checking systems…",
   healthOk = true,
@@ -225,7 +241,9 @@ export function AdminShell({
   });
 
   const visibleNav = NAV.filter(
-    (item) => !item.permission || permissions.includes(item.permission),
+    (item) =>
+      (!item.permission || permissions.includes(item.permission)) &&
+      (!item.roles || item.roles.some((role) => roles.includes(role))),
   );
 
   function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
