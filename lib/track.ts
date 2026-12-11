@@ -6,6 +6,7 @@
  * page unloads) and falls back to `fetch(..., { keepalive: true })`.
  */
 
+import { sendAdsConversionFor } from "@/lib/ads";
 import type { ClientTrackEvent, ClientTrackProps } from "@/lib/tracking/logic";
 
 export type { ClientTrackEvent, ClientTrackProps };
@@ -32,6 +33,9 @@ export function track(event: ClientTrackEvent, props: ClientTrackProps = {}): vo
         headers: { "Content-Type": "text/plain;charset=UTF-8" },
       }).catch(() => undefined);
     }
+
+    // Optional Google Ads conversion (no-op without config and consent).
+    sendAdsConversionFor(event, props);
   } catch {
     // Tracking must never affect the page.
   }

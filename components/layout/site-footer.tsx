@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Logo } from "@/components/shared/primitives";
 import { filterFooterNav, footerNav } from "@/config/navigation";
+import { CookieSettingsLink } from "@/components/shared/ads-consent-banner";
 import { siteConfig } from "@/config/site";
 import { discordHref } from "@/lib/track";
 import { valveDisclaimer } from "@/content/business";
@@ -76,6 +77,7 @@ export function SiteFooter({
                   </Link>
                 </li>
               ))}
+              {group.title === "Legal" ? <CookieSettingsLink /> : null}
             </ul>
           </div>
         ))}

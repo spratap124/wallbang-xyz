@@ -672,6 +672,8 @@ export type PayuOrderStatusView = {
   paymentId: string;
   fulfilled: boolean;
   invoiceNumber: string | null;
+  /** Charged amount in paise (for the optional Ads purchase conversion). */
+  amount: number;
 };
 
 /** Read the payment row the webhook updates. Does not capture or fail the payment. */
@@ -692,6 +694,7 @@ export async function getPaymentOrderStatusForUser(input: {
     paymentId: payment._id,
     fulfilled: payment.fulfilledAt !== null,
     invoiceNumber: payment.invoiceNumber ?? null,
+    amount: payment.amount,
   };
 }
 
@@ -713,6 +716,7 @@ export async function getPayuOrderStatusForUser(input: {
     paymentId: payment._id,
     fulfilled: payment.fulfilledAt !== null,
     invoiceNumber: payment.invoiceNumber ?? null,
+    amount: payment.amount,
   };
 }
 

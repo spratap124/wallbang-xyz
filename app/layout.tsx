@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
+import { AdsConsentBanner } from "@/components/shared/ads-consent-banner";
 import { GoogleAnalytics } from "@/components/shared/google-analytics";
 import { GoogleAnalyticsPageTracker } from "@/components/shared/google-analytics-page-tracker";
 import { JsonLd } from "@/components/shared/json-ld";
@@ -68,6 +69,7 @@ export default function RootLayout({
         <JsonLd id="ld-organization" data={organizationJsonLd()} />
         <JsonLd id="ld-website" data={websiteJsonLd()} />
         {children}
+        <AdsConsentBanner />
       </body>
     </html>
   );
