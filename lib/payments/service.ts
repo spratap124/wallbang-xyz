@@ -1,6 +1,7 @@
 import "server-only";
 
 import { quoteVipOrder } from "@/config/vip-plans";
+import { attributionNotes, type Attribution } from "@/lib/attribution";
 import type { VipAccessType, VipPlanId } from "@/types/vip";
 import { findUserById } from "@/lib/auth/users";
 import {
@@ -24,6 +25,7 @@ import { computeVipExtension } from "@/lib/payments/expiry";
 import { listVipBundleDocs } from "@/lib/payments/bundles";
 import { resolveVipPrice } from "@/lib/payments/promotions";
 import {
+  recordFirstPartyPurchase,
   trackPurchaseForPayment,
   trackRefundForPayment,
 } from "@/lib/payments/analytics";
@@ -118,6 +120,8 @@ export async function createVipOrder(input: {
   gaClientId?: string | null;
   /** GA4 session id at checkout, so the server purchase joins that session. */
   gaSessionId?: string | null;
+  /** First-party campaign attribution from the `wb_attr` cookie. */
+  attribution?: Attribution | null;
 }): Promise<CreateVipOrderResult> {
   await ready();
 
@@ -215,6 +219,7 @@ export async function createVipOrder(input: {
           phone: input.phone,
           gaClientId: input.gaClientId ?? null,
           gaSessionId: input.gaSessionId ?? null,
+          ...(input.attribution ? { attribution: input.attribution } : {}),
           updatedAt: new Date(),
         },
       },
@@ -249,6 +254,7 @@ export async function createVipOrder(input: {
       bundle: bundleId,
       access_type: quote.accessType,
       ...(serverId ? { server_id: serverId } : {}),
+      ...attributionNotes(input.attribution ?? null),
     },
     idempotencyKey: `${input.userId}:${bundleId}:${quote.durationId}:${receipt}`,
   });
@@ -265,6 +271,7 @@ export async function createVipOrder(input: {
     phone: input.phone,
     gaClientId: input.gaClientId ?? null,
     gaSessionId: input.gaSessionId ?? null,
+    attribution: input.attribution ?? null,
     bundleId,
     bundleKind,
     bundleName,
@@ -393,6 +400,7 @@ export async function fulfillCapturedPayment(input: {
     const status = await getVipAccessStatus(existing.userId);
     // Duplicate webhook re-delivery: retry a purchase event that failed to send.
     await trackPurchaseForPayment(existing);
+    await recordFirstPartyPurchase(existing);
     return {
       alreadyFulfilled: true,
       paymentId: existing._id,
@@ -571,6 +579,7 @@ export async function fulfillCapturedPayment(input: {
   }
 
   await trackPurchaseForPayment(claimed);
+  await recordFirstPartyPurchase(claimed);
 
   return {
     alreadyFulfilled: false,
@@ -663,6 +672,8 @@ export type PayuOrderStatusView = {
   paymentId: string;
   fulfilled: boolean;
   invoiceNumber: string | null;
+  /** Charged amount in paise (for the optional Ads purchase conversion). */
+  amount: number;
 };
 
 /** Read the payment row the webhook updates. Does not capture or fail the payment. */
@@ -683,6 +694,7 @@ export async function getPaymentOrderStatusForUser(input: {
     paymentId: payment._id,
     fulfilled: payment.fulfilledAt !== null,
     invoiceNumber: payment.invoiceNumber ?? null,
+    amount: payment.amount,
   };
 }
 
@@ -704,6 +716,7 @@ export async function getPayuOrderStatusForUser(input: {
     paymentId: payment._id,
     fulfilled: payment.fulfilledAt !== null,
     invoiceNumber: payment.invoiceNumber ?? null,
+    amount: payment.amount,
   };
 }
 

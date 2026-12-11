@@ -15,7 +15,11 @@ import {
   sanitizeReturnTo,
   verifySteamOpenIdAssertion,
 } from "@/lib/auth/steam-openid";
-import { upsertSteamUser } from "@/lib/auth/users";
+import { userAttributionFrom } from "@/lib/attribution";
+import {
+  setUserAttributionOnce,
+  upsertSteamUserWithStatus,
+} from "@/lib/auth/users";
 import { isMongoConfigured } from "@/lib/mongo";
 import { announceLaunchGiveawayGrant } from "@/lib/discord/giveaway-announce";
 import {
@@ -24,6 +28,8 @@ import {
 } from "@/lib/permissions/service";
 import { ensurePlayerDomain } from "@/lib/profile";
 import { rateLimit } from "@/lib/rate-limit";
+import { recordTrackEvent } from "@/lib/tracking/events";
+import { readRequestTracking } from "@/lib/tracking/request";
 
 function redirectWithError(code: string): NextResponse {
   const url = new URL("/", getSiteUrl());
@@ -55,7 +61,8 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const steamId = await verifySteamOpenIdAssertion(searchParams);
     const profile = await fetchSteamPlayerSummary(steamId);
-    const user = await upsertSteamUser(profile);
+    const { user, isNew } = await upsertSteamUserWithStatus(profile);
+    await recordSteamSignin(user.id, isNew);
     await onUserAuthenticated(user);
     await ensurePlayerDomain(user);
 
@@ -91,5 +98,26 @@ export async function GET(request: Request): Promise<Response> {
   } catch (err) {
     console.error("[steam/callback]", err);
     return redirectWithError("failed");
+  }
+}
+
+/** `steam_signin` event plus once-only user attribution. Never throws. */
+async function recordSteamSignin(userId: string, isNew: boolean): Promise<void> {
+  try {
+    const ctx = await readRequestTracking();
+    if (isNew) {
+      await setUserAttributionOnce(userId, userAttributionFrom(ctx.attribution));
+    }
+    await recordTrackEvent({
+      event: "steam_signin",
+      props: { is_new: isNew },
+      sid: ctx.sid,
+      userId,
+      attribution: ctx.attribution,
+      uaClass: ctx.uaClass,
+      ipHash: ctx.ipHash,
+    });
+  } catch (err) {
+    console.warn("[steam/callback] sign-in tracking failed", err);
   }
 }

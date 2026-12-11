@@ -13,7 +13,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
-import { siteConfig } from "@/config/site";
+import { discordHref } from "@/lib/track";
 import { pricingCheckoutHref } from "@/lib/payments/pricing-href";
 import {
   formatDaysRemaining,
@@ -878,7 +878,7 @@ export function VipPageBody({
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
           <a
-            href={siteConfig.discordUrl}
+            href={discordHref("vip_page")}
             rel="noopener noreferrer"
             className={cn(buttonVariants(), "h-10 w-full px-4 sm:w-auto")}
           >

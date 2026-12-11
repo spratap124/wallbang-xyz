@@ -15,6 +15,8 @@ import {
 } from "@/lib/analytics/gtag";
 import { isVipPlanId } from "@/lib/payments/quote";
 import { vipGaItem } from "@/lib/analytics/items";
+import { getVipDurationMeta } from "@/lib/payments/vip-pricing";
+import { track } from "@/lib/track";
 import type { PaymentProvider } from "@/types/payments";
 import type { VipAccessType } from "@/types/vip";
 
@@ -202,6 +204,11 @@ export function BuyVipButton({
   function trackBeginCheckout(): void {
     if (!amountPaise || amountPaise <= 0) return;
     if (!isVipPlanId(planId)) return;
+    track("vip_checkout_start", {
+      plan: planId,
+      duration_months: getVipDurationMeta(planId)?.months ?? 0,
+      value: amountPaise / 100,
+    });
     trackGaEvent(
       "begin_checkout",
       vipEcommerceParams({

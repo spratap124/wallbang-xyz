@@ -11,6 +11,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { buttonVariants } from "@/components/ui/button";
+import { sendAdsPurchaseConversion } from "@/lib/ads";
 import { trackGaEvent } from "@/lib/analytics/gtag";
 import type { ApiResult } from "@/lib/api/waitlist";
 import { cn } from "@/lib/utils";
@@ -22,6 +23,7 @@ type PayuOrderStatus = {
   paymentId: string;
   fulfilled: boolean;
   invoiceNumber: string | null;
+  amount?: number;
 };
 
 function parseOutcome(
@@ -122,6 +124,10 @@ export function VipPaymentResult({
       }
 
       if (payload.data.fulfilled && payload.data.status === "captured") {
+        // Server-confirmed payment: optional Ads conversion, once per order.
+        if (typeof payload.data.amount === "number" && payload.data.amount > 0) {
+          sendAdsPurchaseConversion({ orderId: txn, value: payload.data.amount / 100 });
+        }
         setInvoicePaymentId(payload.data.paymentId);
         setOutcome("success");
         router.replace(

@@ -7,6 +7,7 @@ import {
   fetchSteamPlayerSummary,
   type SteamPlayerSummary,
 } from "@/lib/auth/steam-api";
+import type { UserAttribution } from "@/lib/attribution";
 import type { AuthUser } from "@/types/auth";
 import type { RoleCode } from "@/types/permissions";
 
@@ -28,6 +29,11 @@ export type UserDoc = {
   chatTag?: string | null;
   /** Admin-set CS2 scoreboard clan. Null/absent = role default. */
   nameTag?: string | null;
+  /**
+   * Campaign attribution captured once, on first sign-in (no raw click ids).
+   * Internal only: never exposed publicly or sent to third parties.
+   */
+  attribution?: UserAttribution | null;
   createdAt: Date;
   updatedAt: Date;
   lastLoginAt: Date;
@@ -334,6 +340,13 @@ export async function ensureUserFromSteamId(steamId: string): Promise<UserDoc> {
 export async function upsertSteamUser(
   profile: SteamPlayerSummary,
 ): Promise<AuthUser> {
+  return (await upsertSteamUserWithStatus(profile)).user;
+}
+
+/** Like `upsertSteamUser`, also reporting whether the account was just created. */
+export async function upsertSteamUserWithStatus(
+  profile: SteamPlayerSummary,
+): Promise<{ user: AuthUser; isNew: boolean }> {
   await ensureIndexes();
   const col = await users();
   const now = new Date();
@@ -351,7 +364,7 @@ export async function upsertSteamUser(
       lastLoginAt: now,
     };
     await col.replaceOne({ _id: existing._id }, updated);
-    return toAuthUser(updated);
+    return { user: toAuthUser(updated), isNew: false };
   }
 
   const doc: UserDoc = {
@@ -366,6 +379,47 @@ export async function upsertSteamUser(
     lastLoginAt: now,
   };
 
-  await col.insertOne(doc);
-  return toAuthUser(doc);
+  try {
+    await col.insertOne(doc);
+  } catch (err) {
+    // Concurrent first sign-in: the other request created the account.
+    const raced =
+      typeof err === "object" && err !== null && (err as { code?: unknown }).code === 11000
+        ? await col.findOne({ steamId: profile.steamId })
+        : null;
+    if (!raced) throw err;
+    return { user: toAuthUser(raced), isNew: false };
+  }
+  return { user: toAuthUser(doc), isNew: true };
+}
+
+/**
+ * Store first-sign-in attribution once. Never overwrites an existing value.
+ * Organic sign-ups get `{ first: null, last: null }` so they count as
+ * "(organic/none)" for first-join reporting.
+ */
+export async function setUserAttributionOnce(
+  userId: string,
+  attribution: UserAttribution,
+): Promise<void> {
+  const col = await users();
+  await col.updateOne(
+    {
+      _id: userId,
+      $or: [{ attribution: { $exists: false } }, { attribution: null }],
+    },
+    { $set: { attribution } },
+  );
+}
+
+export async function findUserAttributionBySteamId(
+  steamId: string,
+): Promise<{ userId: string; attribution: UserAttribution } | null> {
+  const col = await users();
+  const doc = await col.findOne(
+    { steamId, attribution: { $type: "object" } },
+    { projection: { _id: 1, attribution: 1 } },
+  );
+  if (!doc?.attribution) return null;
+  return { userId: doc._id, attribution: doc.attribution };
 }

@@ -66,6 +66,7 @@ export default async function AdminLayout({
       user={user}
       displayRole={resolved.displayRole}
       permissions={permissions}
+      roles={resolved.roles}
       healthLabel={healthLabel}
       healthOk={healthOk}
       steamAuthEnabled={steamAuthEnabled}

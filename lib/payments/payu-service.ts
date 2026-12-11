@@ -1,6 +1,7 @@
 import "server-only";
 
 import { quoteVipOrder } from "@/config/vip-plans";
+import type { Attribution } from "@/lib/attribution";
 import type { VipAccessType, VipPlanId } from "@/types/vip";
 import {
   ensurePaymentIndexes,
@@ -73,6 +74,8 @@ export async function createPayuVipOrder(input: {
   gaClientId?: string | null;
   /** GA4 session id at checkout, so the server purchase joins that session. */
   gaSessionId?: string | null;
+  /** First-party campaign attribution from the `wb_attr` cookie. */
+  attribution?: Attribution | null;
 }): Promise<CreatePayuVipOrderResult> {
   await ready();
 
@@ -152,6 +155,7 @@ export async function createPayuVipOrder(input: {
           phone: input.phone,
           gaClientId: input.gaClientId ?? null,
           gaSessionId: input.gaSessionId ?? null,
+          ...(input.attribution ? { attribution: input.attribution } : {}),
           updatedAt: new Date(),
         },
       },
@@ -217,6 +221,7 @@ export async function createPayuVipOrder(input: {
     phone: input.phone,
     gaClientId: input.gaClientId ?? null,
     gaSessionId: input.gaSessionId ?? null,
+    attribution: input.attribution ?? null,
     bundleId,
     bundleKind,
     bundleName,

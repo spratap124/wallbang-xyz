@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { getMapImage, prettyMapName } from "@/config/servers";
 import type { ServerSummary } from "@/lib/servers/types";
+import { trackServerConnect } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
 const PING_POLL_MS = 10_000;
@@ -82,6 +83,8 @@ function ServerCard({ server }: { server: ServerSummary }) {
   const players = server.players ?? 0;
   const maxPlayers = server.maxPlayers;
   const mapLabel = prettyMapName(mapName);
+  const onConnect = () =>
+    trackServerConnect({ server: server.id, map: server.map, location: "home_list" });
 
   return (
     <li className="flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card/50">
@@ -138,15 +141,21 @@ function ServerCard({ server }: { server: ServerSummary }) {
         <div className="mt-3 flex min-w-0 items-center gap-1.5">
           <a
             href={steamConnect}
+            onClick={onConnect}
             className="min-w-0 flex-1 overflow-hidden font-mono text-xs text-ellipsis whitespace-nowrap text-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             connect {server.ip}
           </a>
-          <CopyIpButton address={server.ip} className="shrink-0" />
+          <CopyIpButton
+            address={server.ip}
+            className="shrink-0"
+            tracking={{ server: server.id, location: "home_list" }}
+          />
         </div>
 
         <a
           href={steamConnect}
+          onClick={onConnect}
           className={cn(
             buttonVariants({ size: "sm" }),
             "mt-3 w-full justify-center",

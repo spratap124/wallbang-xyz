@@ -19,6 +19,7 @@ import { Container } from "@/components/shared/primitives";
 import { buttonVariants } from "@/components/ui/button";
 import { getMapImage, prettyMapName } from "@/config/servers";
 import type { ServerSummary } from "@/lib/servers/types";
+import { trackServerConnect, trackServerCopyIp } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
 export function DedicatedServersPage() {
@@ -108,6 +109,8 @@ function ServerBrowserCard({ server }: { server: ServerSummary }) {
   const percentage = maxPlayers > 0 ? Math.min(100, Math.round((players / maxPlayers) * 100)) : 0;
   const map = server.map ?? "";
   const address = server.ip;
+  const onConnect = () =>
+    trackServerConnect({ server: server.id, map: server.map, location: "servers_page" });
 
   return (
     <li className={cn("group relative overflow-hidden rounded-2xl border bg-card/70 p-5 transition-colors hover:border-primary/50", server.online ? "border-border" : "border-border/60 opacity-80")}>
@@ -122,14 +125,17 @@ function ServerBrowserCard({ server }: { server: ServerSummary }) {
         <p className="mt-1 flex items-center gap-1.5 font-mono text-xs text-muted-foreground"><Globe2 className="size-3" aria-hidden />{address}</p>
         <div className="mt-4 rounded-xl border border-border/80 bg-background/60 p-3"><div className="flex items-center justify-between text-xs"><span className="text-muted-foreground">MAP</span><span className="font-medium">{prettyMapName(map)}</span></div></div>
         <div className="mt-2 rounded-xl border border-border/80 bg-background/60 p-3"><div className="flex items-center justify-between text-xs"><span><strong>{players}</strong><span className="text-muted-foreground"> / {maxPlayers || "—"}</span></span><span className="text-muted-foreground">players</span></div><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className={cn("h-full rounded-full", percentage > 80 ? "bg-amber-400" : "bg-primary")} style={{ width: `${percentage}%` }} /></div></div>
-        <div className="mt-4 flex items-center gap-2"><a href={`steam://connect/${address}`} className={cn(buttonVariants({ size: "lg" }), "min-w-0 flex-1")}><Wifi aria-hidden />Connect</a><CopyButton address={address} /><a href={`steam://connect/${address}`} aria-label={`Connect to ${server.name}`} className={buttonVariants({ variant: "outline", size: "icon-lg" })}><ExternalLink aria-hidden /></a></div>
+        <div className="mt-4 flex items-center gap-2"><a href={`steam://connect/${address}`} onClick={onConnect} className={cn(buttonVariants({ size: "lg" }), "min-w-0 flex-1")}><Wifi aria-hidden />Connect</a><CopyButton address={address} serverId={server.id} /><a href={`steam://connect/${address}`} onClick={onConnect} aria-label={`Connect to ${server.name}`} className={buttonVariants({ variant: "outline", size: "icon-lg" })}><ExternalLink aria-hidden /></a></div>
         <div className="mt-3 flex items-center gap-1.5 text-[0.7rem] text-muted-foreground"><Clock3 className="size-3" aria-hidden />Live status · refreshes automatically</div>
       </div>
     </li>
   );
 }
 
-function CopyButton({ address }: { address: string }) {
-  const copy = async () => { await navigator.clipboard?.writeText(address); };
+function CopyButton({ address, serverId }: { address: string; serverId: string }) {
+  const copy = async () => {
+    trackServerCopyIp({ server: serverId, location: "servers_page" });
+    await navigator.clipboard?.writeText(address);
+  };
   return <button type="button" onClick={copy} aria-label="Copy server address" className={buttonVariants({ variant: "outline", size: "icon-lg" })}><Copy aria-hidden /></button>;
 }

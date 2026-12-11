@@ -5,7 +5,7 @@ import { MessageCircle, Play } from "lucide-react";
 import { CopyIpButton } from "@/components/servers/copy-ip-button";
 import { useLiveServers } from "@/components/servers/live-servers-provider";
 import { buttonVariants } from "@/components/ui/button";
-import { siteConfig } from "@/config/site";
+import { discordHref, trackServerConnect } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import type { ServerSummary } from "@/lib/servers/types";
 
@@ -26,12 +26,16 @@ export function HeroConnectActions() {
 
   const steamConnect = primary ? `steam://connect/${primary.ip}` : "#";
   const connectCmd = primary ? `connect ${primary.ip}` : "connect …";
+  const onConnect = () => {
+    if (primary) trackServerConnect({ server: primary.id, location: "home_hero" });
+  };
 
   return (
     <>
       <div className="animate-rise mt-8 flex flex-col gap-3 [animation-delay:300ms] sm:flex-row sm:items-center">
         <a
           href={steamConnect}
+          onClick={onConnect}
           className={cn(
             buttonVariants({ size: "lg" }),
             "btn-glow h-11 gap-2 px-6 text-sm",
@@ -42,7 +46,7 @@ export function HeroConnectActions() {
           Connect
         </a>
         <a
-          href={siteConfig.discordUrl}
+          href={discordHref("hero")}
           rel="noopener noreferrer"
           className={cn(
             buttonVariants({ size: "lg" }),
@@ -57,12 +61,17 @@ export function HeroConnectActions() {
       <div className="animate-rise mt-5 flex min-w-0 max-w-full items-center gap-1.5 [animation-delay:340ms]">
         <a
           href={steamConnect}
+          onClick={onConnect}
           className="min-w-0 flex-1 overflow-hidden rounded-sm font-mono text-sm text-ellipsis whitespace-nowrap text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {connectCmd}
         </a>
         {primary ? (
-          <CopyIpButton address={primary.ip} className="shrink-0" />
+          <CopyIpButton
+            address={primary.ip}
+            className="shrink-0"
+            tracking={{ server: primary.id, location: "home_hero" }}
+          />
         ) : null}
       </div>
       <p className="sr-only">

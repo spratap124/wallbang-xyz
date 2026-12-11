@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { AuthErrorBanner } from "@/components/auth/auth-error-banner";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { LandingViewTracker } from "@/components/shared/landing-view-tracker";
 import { featureFlags } from "@/config/features.flags";
 import { isSteamAuthConfigured } from "@/lib/auth/config";
 import { getSession } from "@/lib/auth/session";
@@ -73,6 +74,7 @@ export default async function MarketingLayout({
         showBans={flags.bansPage}
         showLeaderboards={flags.leaderboardsPage}
       />
+      <LandingViewTracker />
     </>
   );
 }

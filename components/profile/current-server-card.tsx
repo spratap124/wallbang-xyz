@@ -107,6 +107,9 @@ export function CurrentServerCard({
             href={server.connectUrl}
             online
             serverName={server.serverName}
+            serverId={server.serverId}
+            map={map}
+            location="dashboard_current"
             className="w-full sm:w-auto"
           />
         </div>

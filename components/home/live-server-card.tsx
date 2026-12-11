@@ -8,6 +8,7 @@ import { CopyIpButton } from "@/components/servers/copy-ip-button";
 import { useLiveServers } from "@/components/servers/live-servers-provider";
 import { buttonVariants } from "@/components/ui/button";
 import { getMapImage, prettyMapName } from "@/config/servers";
+import { trackServerConnect } from "@/lib/track";
 import { cn } from "@/lib/utils";
 import type { ServerSummary } from "@/lib/servers/types";
 
@@ -47,6 +48,8 @@ export function LiveServerCard({ serverId }: LiveServerCardProps) {
   const showFleetLink = servers.length > 1;
   const title = preferred.shortName ?? preferred.name;
   const city = preferred.city;
+  const onConnect = () =>
+    trackServerConnect({ server: preferred.id, map: preferred.map, location: "home_card" });
 
   return (
     <div className="animate-float relative mx-auto w-full max-w-sm">
@@ -136,15 +139,20 @@ export function LiveServerCard({ serverId }: LiveServerCardProps) {
           <div className="mt-5 flex items-center gap-1.5">
             <a
               href={steamConnect}
+              onClick={onConnect}
               className="min-w-0 flex-1 truncate rounded-sm font-mono text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               connect {preferred.ip}
             </a>
-            <CopyIpButton address={preferred.ip} />
+            <CopyIpButton
+              address={preferred.ip}
+              tracking={{ server: preferred.id, location: "home_card" }}
+            />
           </div>
 
           <a
             href={steamConnect}
+            onClick={onConnect}
             className={cn(
               buttonVariants({ size: "lg" }),
               "btn-glow mt-3 h-11 w-full gap-2 text-sm",
