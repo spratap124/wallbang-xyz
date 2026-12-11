@@ -255,3 +255,23 @@ export function onceKeyFor(event: TrackEvent, id: string): string | null {
   if (event === "server_first_join") return `server_first_join:${id}`;
   return null;
 }
+
+// --- First server join ---
+
+/**
+ * A first join counts only when the player's first-ever WallBang session
+ * started at or after they arrived on the website (first campaign touch, or
+ * account creation for organic sign-ups). Small clock-skew tolerance.
+ */
+export function isFirstJoinAfterAttribution(
+  attribution: {
+    first: { ts: string } | null;
+    captured_at: string;
+  },
+  firstSeenAt: Date,
+  toleranceMs = 60_000,
+): boolean {
+  const anchor = Date.parse(attribution.first?.ts ?? attribution.captured_at);
+  if (Number.isNaN(anchor)) return false;
+  return firstSeenAt.getTime() + toleranceMs >= anchor;
+}

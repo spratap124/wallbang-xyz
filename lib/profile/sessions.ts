@@ -8,6 +8,7 @@ import {
   playerSessionsCollection,
   presenceStaleMs,
 } from "@/lib/profile/collections";
+import { recordServerFirstJoin } from "@/lib/tracking/first-join";
 import { getGameServerById, getGameServers } from "@/lib/servers/registry";
 import { getLiveServers } from "@/lib/servers/status";
 import { getDb } from "@/lib/mongo";
@@ -323,6 +324,12 @@ export async function touchPlayerSession(input: {
   });
   if (!created) return;
   await recordLifetimeSessionStart(doc._id, input.steamId, doc.joinedAt);
+  await recordServerFirstJoin({
+    steamId: input.steamId,
+    serverId: input.serverId,
+    map: input.map,
+    joinedAt: doc.joinedAt,
+  });
 }
 
 /** Recover finalized sessions whose durable lifetime playtime write was interrupted. */

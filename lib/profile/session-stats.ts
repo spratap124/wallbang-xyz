@@ -318,3 +318,10 @@ export async function recordLifetimePlayTime(input: {
     );
   });
 }
+
+/** Durable first time this SteamID was seen on any WallBang server. */
+export async function getPlayerFirstSeenAt(steamId: string): Promise<Date | null> {
+  const uniques = await uniquesCollection();
+  const doc = await uniques.findOne({ _id: steamId }, { projection: { firstSeenAt: 1 } });
+  return doc?.firstSeenAt ?? null;
+}

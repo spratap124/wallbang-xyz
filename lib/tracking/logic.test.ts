@@ -11,6 +11,7 @@ import {
   classifyUserAgent,
   dedupeKey,
   inviteCodeFromUrl,
+  isFirstJoinAfterAttribution,
   isTrackablePurchase,
   parseClientEventBody,
   parseDiscordInvites,
@@ -239,5 +240,27 @@ describe("vip_purchase", () => {
     assert.equal(built.first_utm_content, "horizontal");
     assert.equal(built.utm_campaign, "holiday");
     assert.equal("gclid" in built, false);
+  });
+});
+
+describe("server_first_join eligibility", () => {
+  const campaign = {
+    first: { ts: "2026-12-24T10:00:00.000Z" },
+    captured_at: "2026-12-26T10:00:00.000Z",
+  };
+  const organic = { first: null, captured_at: "2026-12-26T10:00:00.000Z" };
+
+  it("counts players first seen after the first campaign touch", () => {
+    assert.equal(isFirstJoinAfterAttribution(campaign, new Date("2026-12-25T09:00:00Z")), true);
+    assert.equal(isFirstJoinAfterAttribution(campaign, new Date("2026-12-27T09:00:00Z")), true);
+  });
+
+  it("excludes players who had already played before arriving", () => {
+    assert.equal(isFirstJoinAfterAttribution(campaign, new Date("2026-11-01T09:00:00Z")), false);
+  });
+
+  it("uses account creation for organic sign-ups", () => {
+    assert.equal(isFirstJoinAfterAttribution(organic, new Date("2026-12-25T09:00:00Z")), false);
+    assert.equal(isFirstJoinAfterAttribution(organic, new Date("2026-12-26T10:00:30Z")), true);
   });
 });
