@@ -9,25 +9,22 @@ import type { FleetVipPurchase } from "@/types/profile";
 
 const RECENT_PURCHASE_LIMIT = 50;
 
-/** Load only the payment and purchaser data needed by the Revenue page. */
+/**
+ * Load the all-time payment and purchaser data needed by the Revenue page.
+ * Only the monthly equivalent is windowed (last 30 days): it is a run rate, so
+ * accumulating it over all time would be meaningless.
+ */
 export async function getAdminRevenueAnalytics(
   now = new Date(),
 ): Promise<AdminRevenueResponse> {
   await ensurePaymentIndexes();
 
-  const period = overviewIstPeriod("30d", undefined, undefined, now).current;
-  const revenueEnd = now;
+  const runRateStart = overviewIstPeriod("30d", undefined, undefined, now).current.start;
   const paymentsCollectionHandle = await paymentsCollection();
   const historyCollectionHandle = await vipHistoryCollection();
   const payments = await paymentsCollectionHandle
     .find(
-      {
-        $or: [
-          { paidAt: { $gte: period.start, $lt: revenueEnd } },
-          { refundedAt: { $gte: period.start, $lt: revenueEnd } },
-          { createdAt: { $gte: period.start, $lt: revenueEnd } },
-        ],
-      },
+      {},
       {
         projection: {
           userId: 1,
@@ -51,21 +48,16 @@ export async function getAdminRevenueAnalytics(
     source: "PURCHASE",
     paymentId: { $regex: "^offline-purchase:" },
     status: { $ne: "SUPERSEDED" },
-    createdAt: { $gte: period.start, $lt: revenueEnd },
   }).sort({ createdAt: -1 }).toArray();
   const captured = payments.filter(
     (payment) =>
       (payment.status === "captured" || payment.status === "refunded") &&
-      payment.paidAt != null &&
-      payment.paidAt >= period.start &&
-      payment.paidAt < revenueEnd,
+      payment.paidAt != null,
   );
   const refunds = payments.filter(
     (payment) =>
       payment.status === "refunded" &&
-      payment.refundedAt != null &&
-      payment.refundedAt >= period.start &&
-      payment.refundedAt < revenueEnd,
+      payment.refundedAt != null,
   );
 
   const grossCapturedPaise =
@@ -73,15 +65,15 @@ export async function getAdminRevenueAnalytics(
     offlineRows.reduce((sum, row) => sum + row.amount, 0);
   const refundsPaise = refunds.reduce((sum, payment) => sum + payment.amount, 0);
   const monthlyEquivalentPaise =
-      captured.reduce(
+    captured.filter((payment) => payment.paidAt! >= runRateStart).reduce(
       (sum, payment) => sum + (payment.amount * 30) / Math.max(1, payment.durationDays),
       0,
     ) -
-    refunds.reduce(
+    refunds.filter((payment) => payment.refundedAt! >= runRateStart).reduce(
       (sum, payment) => sum + (payment.amount * 30) / Math.max(1, payment.durationDays),
       0,
     ) +
-    offlineRows.reduce(
+    offlineRows.filter((row) => row.createdAt >= runRateStart).reduce(
       (sum, row) => sum + (row.amount * 30) / Math.max(1, row.durationDays),
       0,
     );
@@ -90,16 +82,13 @@ export async function getAdminRevenueAnalytics(
     ...captured.filter((payment) => payment.status === "captured").map((payment) => payment.userId),
     ...offlineRows.map((row) => row.userId),
   ]).size;
-  const checkoutPayments = payments.filter(
-    (payment) => payment.createdAt >= period.start && payment.createdAt < revenueEnd,
-  );
-  const checkoutUsers = new Set(checkoutPayments.map((payment) => payment.userId)).size;
+  const checkoutUsers = new Set(payments.map((payment) => payment.userId)).size;
   const convertedUsers = new Set(
-    checkoutPayments
+    payments
       .filter((payment) => payment.status === "captured" && payment.paidAt != null)
       .map((payment) => payment.userId),
   ).size;
-  const abandonedCheckouts = checkoutPayments.filter(
+  const abandonedCheckouts = payments.filter(
     (payment) =>
       payment.status === "created" &&
       now.getTime() - payment.createdAt.getTime() >= 30 * 60_000,
