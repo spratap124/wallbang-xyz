@@ -85,7 +85,7 @@ export function RevenueDashboard() {
           <p className="text-muted-foreground mt-1 text-sm">
             VIP purchases, paying players, and monetization performance.
           </p>
-          <p className="text-muted-foreground mt-1 text-xs">Last 30 days · online captures and offline purchases, including today</p>
+          <p className="text-muted-foreground mt-1 text-xs">All time · online captures and offline purchases, including today</p>
         </div>
         <Button variant="outline" size="sm" className="gap-2" onClick={() => setReload((value) => value + 1)} disabled={loading}>
           <RefreshCw className={cn("size-3.5", loading && "animate-spin")} /> Refresh
@@ -111,7 +111,7 @@ export function RevenueDashboard() {
           <section className="border-border bg-card overflow-hidden rounded-xl border">
             <div className="border-border border-b px-4 py-4">
               <h2 className="font-semibold">VIP purchasers</h2>
-              <p className="text-muted-foreground mt-1 text-xs">Online and offline VIP purchases recorded in the selected period.</p>
+              <p className="text-muted-foreground mt-1 text-xs">Most recent online VIP purchases (up to 50). Offline purchases are listed below.</p>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[42rem] text-left text-sm">
@@ -129,7 +129,7 @@ export function RevenueDashboard() {
                   ))}
                 </tbody>
               </table>
-              {!revenue?.recentPurchases.length ? <p className="text-muted-foreground px-4 py-10 text-center text-sm">No VIP purchases found for this period.</p> : null}
+              {!revenue?.recentPurchases.length ? <p className="text-muted-foreground px-4 py-10 text-center text-sm">No online VIP purchases yet.</p> : null}
             </div>
           </section>
 
@@ -137,7 +137,7 @@ export function RevenueDashboard() {
             <h2 className="font-semibold">Revenue analytics</h2>
             <div className="mt-4 space-y-3 text-sm">
               <div className="flex justify-between"><span className="text-muted-foreground">Refunds</span><span>{formatInr(revenue?.refundsPaise ?? 0)}</span></div>
-              <div className="flex justify-between"><span className="text-muted-foreground">Monthly equivalent</span><span>{formatInr(revenue?.monthlyEquivalentPaise ?? 0)}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Monthly equivalent (last 30 days)</span><span>{formatInr(revenue?.monthlyEquivalentPaise ?? 0)}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Abandoned checkouts</span><span>{revenue?.abandonedCheckouts ?? 0}</span></div>
               <div className="flex justify-between"><span className="text-muted-foreground">Checkout conversion</span><span>{revenue?.checkoutConversionPercent == null ? "—" : `${revenue.checkoutConversionPercent}%`}</span></div>
             </div>
@@ -145,7 +145,7 @@ export function RevenueDashboard() {
             <div className="mt-3 space-y-4">
               {salesByCategory.map((group) => <section key={group.key} className="space-y-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group.title}</h4>
-                {group.rows.length ? group.rows.map((row) => <div key={`${row.plan}:${row.accessType}`} className="flex items-center justify-between gap-3 text-sm"><span className="text-muted-foreground truncate">{row.plan.replaceAll("_", " ")} · {row.purchases} sales</span><span className="font-semibold tabular-nums">{formatInr(row.grossPaise)}</span></div>) : <p className="text-xs text-muted-foreground">No sales in this period.</p>}
+                {group.rows.length ? group.rows.map((row) => <div key={`${row.plan}:${row.accessType}`} className="flex items-center justify-between gap-3 text-sm"><span className="text-muted-foreground truncate">{row.plan.replaceAll("_", " ")} · {row.purchases} sales</span><span className="font-semibold tabular-nums">{formatInr(row.grossPaise)}</span></div>) : <p className="text-xs text-muted-foreground">No sales yet.</p>}
               </section>)}
             </div>
           </section>
@@ -153,7 +153,7 @@ export function RevenueDashboard() {
         <section className="border-border bg-card overflow-hidden rounded-xl border">
           <div className="border-border border-b px-4 py-4">
             <h2 className="font-semibold">Offline purchases</h2>
-            <p className="text-muted-foreground mt-1 text-xs">Manual VIP purchases recorded with source PURCHASE in the last 30 days. Included in combined revenue and purchase totals.</p>
+            <p className="text-muted-foreground mt-1 text-xs">Most recent manual VIP purchases recorded with source PURCHASE (up to 50). All are included in combined revenue and purchase totals.</p>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[42rem] text-left text-sm">
@@ -171,7 +171,7 @@ export function RevenueDashboard() {
                 ))}
               </tbody>
             </table>
-            {!revenue?.offlinePurchases.length ? <p className="text-muted-foreground px-4 py-10 text-center text-sm">No offline VIP purchases found for this period.</p> : null}
+            {!revenue?.offlinePurchases.length ? <p className="text-muted-foreground px-4 py-10 text-center text-sm">No offline VIP purchases yet.</p> : null}
           </div>
         </section>
         </div>
